@@ -36,7 +36,7 @@
                                  <td>
                                     <input type="hidden" name="rand_id">
                                     <div class="btn">
-                                    <button onclick="generateQuote()" name="submit" class="submit-btn bg-emerald-300">Motivate Me!</button>
+                                    <button onclick="generateQuote(event)" name="submit" class="submit-btn bg-emerald-300">Motivate Me!</button>
                                     </div>
                                  </td>
                                 </tr>
@@ -51,6 +51,7 @@
                         <li>
                             <div>
                                 <span class="supprt-sentence">
+                                    <span id="quote"></span>
                                     <br>
                                     <!--Author of the quote-->
                                     <small>
@@ -73,8 +74,8 @@
     <div class="random-song">
         <ol>
             <li id="artist"></li>
-            <a id="URL"></a>
             <li id="song"></li>
+            <li><audio id="preview" class="mx-auto" controls hidden></audio></li>
         </ol>
     </div>
 
