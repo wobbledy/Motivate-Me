@@ -1,15 +1,16 @@
-var requestQuote = "https://api.goprogram.ai/inspiration";
-var requestSong = "https://api.napster.com/v2.2/search?apikey=YTkxZTRhNzAtODdlNy00ZjMzLTg0MWItOTc0NmZmNjU4Yzk4&query=inspirational"
+//The original quote and song APIs (goprogram.ai and Napster) shut down; these are free and need no key.
+//Quotable only serves motivational quotes; DummyJSON is a general backup if Quotable is down.
+var requestQuote = "https://api.quotable.kurokeita.dev/api/quotes/random?tags=Motivational%7CInspirational";
+var backupQuote = "https://dummyjson.com/quotes/random";
+var requestSong = "https://itunes.apple.com/search?term=inspirational&media=music&entity=song&limit=25";
 var quoteCache = [];
 var authorCache = [];
 var trackCache = [];
 var artistCache = [];
 var previewURLCache = [];
-var quoteDisplayed = false;
-var songDisplayed = false;
 
 //Calls the API to get a random quote when the Motive Me button is pressed
-function generateQuote() {
+function generateQuote(event) {
     event.preventDefault();
 
     fetch(requestQuote)
@@ -17,10 +18,23 @@ function generateQuote() {
             return response.json();
         })
         .then(function (data) {
-            displayQuote(data);
+            displayQuote(data.quote.content, data.quote.author.name);
         })
+        .catch(getBackupQuote)
 
     getSong();
+}
+
+//If the main quote API is down, gets a quote from the backup API instead
+function getBackupQuote() {
+
+    fetch(backupQuote)
+        .then(function (response) {
+            return response.json();
+        })
+        .then(function (data) {
+            displayQuote(data.quote, data.author);
+        })
 }
 
 //Calls the API to get a list of inspirational songs
@@ -37,41 +51,26 @@ function getSong() {
 
 //Grabs a random song from the API call function
 function generateSong(data) {
-    var trackNumber = Math.floor(Math.random() * 19);
-    var trackName = data.search.data.tracks[trackNumber].name;
-    var artist = data.search.data.tracks[trackNumber].artistName;
-    var previewURL = data.search.data.tracks[trackNumber].previewURL;
+    var tracks = data.results.filter(function (track) {
+        return track.previewUrl;
+    });
+    var track = tracks[Math.floor(Math.random() * tracks.length)];
 
-    displaySong(trackName, artist, previewURL);
+    displaySong(track.trackName, track.artistName, track.previewUrl);
 
 }
 
-//Displays the song info on the screen
+//Displays the song info on the screen, replacing the last one
 function displaySong(trackName, artist, previewURL) {
 
-    if (songDisplayed === false) {
-        songDisplayed = true;
-        
-        var previewURLLink = document.getElementById("URL");
-        previewURLLink.href = previewURL;
-        var previewLi = document.createElement("li");
-        previewLi = "Song Preview URL: " + previewURLLink;
-        document.getElementById("URL").append(previewLi);
+    document.getElementById("song").textContent = "Song Name: " + trackName;
+    document.getElementById("artist").textContent = "Artist: " + artist;
 
-        var trackLi = document.createElement("li");
-        trackLi = "Song Name: " + trackName;
-        document.getElementById("song").append(trackLi);
+    var preview = document.getElementById("preview");
+    preview.src = previewURL;
+    preview.hidden = false;
 
-        var artistLi = document.createElement("li");
-        artistLi = "Artist: " + artist;
-        document.getElementById("artist").append(artistLi);
-
-        var previewLi = document.createElement("li");
-        previewLi = "Song Preview URL: " + previewURL;
-
-        storeSong(trackName, artist, previewURL);
-
-    }
+    storeSong(trackName, artist, previewURL);
 }
 
 //Stores the song information into an array
@@ -89,24 +88,12 @@ function storeSong(trackName, artist, previewURL) {
     localStorage.setItem("previewURLCache", JSON.stringify(storedPreviewURLArray));
 }
 
-//Displays the quote on the screen
-function displayQuote(data) {
-    var author = data.author;
-    var quote = data.quote;
+//Displays the quote on the screen, replacing the last one
+function displayQuote(quote, author) {
+    document.getElementById("quote").textContent = "\"" + quote + "\"";
+    document.getElementById("author").textContent = author;
 
-    if (quoteDisplayed === false) {
-
-        quoteDisplayed = true;
-        var quoteLi = document.createElement("li");
-        quoteLi = "\"" + quote + "\"";
-        document.getElementById("result").append(quoteLi);
-
-        var authorLi = document.createElement("li");
-        authorLi = author;
-        document.getElementById("author").append(authorLi);
-
-        storeQuote(author, quote);
-    }
+    storeQuote(author, quote);
 
 }
 
