@@ -12,6 +12,7 @@ var previewURLCache = [];
 //Calls the API to get a random quote when the Motive Me button is pressed
 function generateQuote(event) {
     event.preventDefault();
+    setLoading(true);
 
     fetch(requestQuote)
         .then(function (response) {
@@ -35,7 +36,42 @@ function getBackupQuote() {
         .then(function (data) {
             displayQuote(data.quote, data.author);
         })
+        .catch(function () {
+            setLoading(false);
+            document.getElementById("quote").textContent = "Couldn't get a quote right now. Try again in a minute.";
+            showBox(document.getElementById("loading_result"));
+        })
 }
+
+//Changes the button text while a quote is loading so it doesn't look stuck
+function setLoading(isLoading) {
+    var button = document.querySelector(".submit-btn");
+    button.disabled = isLoading;
+    button.textContent = isLoading ? "Finding some motivation..." : "Motivate Me!";
+}
+
+//Fades a box in each time it gets new content
+function showBox(box) {
+    box.classList.remove("fade-in");
+    void box.offsetWidth;
+    box.classList.add("show", "fade-in");
+}
+
+//Copies the quote and author so it can be pasted somewhere else
+function copyQuote() {
+    var quote = document.getElementById("quote").textContent;
+    var author = document.getElementById("author").textContent;
+    var copyBtn = document.getElementById("copy-btn");
+
+    navigator.clipboard.writeText(quote + " - " + author).then(function () {
+        copyBtn.textContent = "Copied!";
+        setTimeout(function () {
+            copyBtn.textContent = "Copy Quote";
+        }, 1500);
+    });
+}
+
+document.getElementById("copy-btn").addEventListener("click", copyQuote);
 
 //Calls the API to get a list of inspirational songs
 function getSong() {
@@ -69,6 +105,7 @@ function displaySong(trackName, artist, previewURL) {
     var preview = document.getElementById("preview");
     preview.src = previewURL;
     preview.hidden = false;
+    showBox(document.querySelector(".random-song"));
 
     storeSong(trackName, artist, previewURL);
 }
@@ -92,6 +129,9 @@ function storeSong(trackName, artist, previewURL) {
 function displayQuote(quote, author) {
     document.getElementById("quote").textContent = "\"" + quote + "\"";
     document.getElementById("author").textContent = author;
+    document.getElementById("copy-btn").hidden = false;
+    setLoading(false);
+    showBox(document.getElementById("loading_result"));
 
     storeQuote(author, quote);
 
